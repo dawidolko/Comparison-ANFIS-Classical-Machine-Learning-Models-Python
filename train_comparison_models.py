@@ -27,9 +27,6 @@ from sklearn.metrics import (
     average_precision_score, log_loss, mean_absolute_error
 )
 
-# ------------------------------------------------------
-# Konfiguracja
-# ------------------------------------------------------
 SEED = 42
 np.random.seed(SEED)
 tf.random.set_seed(SEED)
@@ -42,9 +39,6 @@ os.makedirs(RESULTS_DIR, exist_ok=True)
 os.makedirs(MODELS_DIR, exist_ok=True)
 
 
-# ------------------------------------------------------
-# Pomocnicze
-# ------------------------------------------------------
 def now_suffix():
     """
     Generate a timestamp in the format YYYYMMDD-HHMMSS.
@@ -68,7 +62,7 @@ def ensure_column_vector(y, for_classification=False):
     y = np.asarray(y)
     if for_classification:
         return y.reshape(-1, 1) if y.ndim == 1 else y
-    return y.ravel()  # Regression: 1D vector
+    return y.ravel()
 
 def class_weight_from_labels(y):
     """
@@ -129,9 +123,6 @@ def save_json(obj, path):
         json.dump(obj, f, indent=2)
 
 
-# ------------------------------------------------------
-# MODELS FOR WINE QUALITY (Classification)
-# ------------------------------------------------------
 def train_models_for_wine():
     print("\n🍷 TRAINING MODELS FOR WINE QUALITY")
     X_train, y_train, X_test, y_test = load_wine_data()
@@ -139,7 +130,6 @@ def train_models_for_wine():
 
     results = {}
 
-    # --- Neural Network ---
     print("  - Neural Network")
     scaler = StandardScaler().fit(X_train)
     X_train_s, X_test_s = scaler.transform(X_train), scaler.transform(X_test)
@@ -172,7 +162,6 @@ def train_models_for_wine():
     model.save(os.path.join(MODELS_DIR, "nn_wine.keras"))
     save_json(results['nn'], os.path.join(RESULTS_DIR, "nn_wine_results.json"))
 
-    # --- SVM ---
     print("  - SVM")
     svm = make_pipeline(StandardScaler(), SVC(probability=True, random_state=SEED))
     svm.fit(X_train, y_train_r)
@@ -190,7 +179,6 @@ def train_models_for_wine():
     pickle.dump(svm, open(os.path.join(MODELS_DIR, "svm_wine.pkl"), "wb"))
     save_json(results['svm'], os.path.join(RESULTS_DIR, "svm_wine_results.json"))
 
-    # --- Random Forest ---
     print("  - Random Forest")
     rf = RandomForestClassifier(class_weight="balanced", random_state=SEED, n_jobs=-1)
     rf.fit(X_train, y_train_r)
@@ -212,16 +200,12 @@ def train_models_for_wine():
     return results
 
 
-# ------------------------------------------------------
-# MODELS FOR CONCRETE STRENGTH (Regression)
-# ------------------------------------------------------
 def train_models_for_concrete():
     print("\n🏗️ TRAINING MODELS FOR CONCRETE STRENGTH")
     X_train, y_train, X_test, y_test = load_concrete_data()
 
     results = {}
 
-    # --- Neural Network ---
     print("  - Neural Network")
     scaler = StandardScaler().fit(X_train)
     X_train_s, X_test_s = scaler.transform(X_train), scaler.transform(X_test)
@@ -247,7 +231,6 @@ def train_models_for_concrete():
     model.save(os.path.join(MODELS_DIR, "nn_concrete.keras"))
     save_json(results['nn'], os.path.join(RESULTS_DIR, "nn_concrete_results.json"))
 
-    # --- SVM (SVR) ---
     print("  - SVM (SVR)")
     svr = make_pipeline(StandardScaler(), SVR(kernel="rbf", C=100, gamma="scale"))
     svr.fit(X_train, y_train)
@@ -261,7 +244,6 @@ def train_models_for_concrete():
     pickle.dump(svr, open(os.path.join(MODELS_DIR, "svm_concrete.pkl"), "wb"))
     save_json(results['svm'], os.path.join(RESULTS_DIR, "svm_concrete_results.json"))
 
-    # --- Random Forest (Regressor) ---
     print("  - Random Forest")
     rf = RandomForestRegressor(random_state=SEED, n_jobs=-1)
     rf.fit(X_train, y_train)
@@ -279,9 +261,6 @@ def train_models_for_concrete():
     return results
 
 
-# ------------------------------------------------------
-# MAIN BLOCK
-# ------------------------------------------------------
 if __name__ == "__main__":
     print("TRAINING CLASSICAL ML MODELS")
     print("=================================")

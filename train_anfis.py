@@ -1,3 +1,7 @@
+# Trains the ANFIS models, saves the membership functions before and after the training and draws the results.
+# The sets are cut to a multiple of the batch size, because TensorFlow warns about an incomplete batch. When
+# a history has neither accuracy nor MAE, the loss is used as the metric.
+
 import numpy as np
 import tensorflow as tf
 from sklearn.model_selection import StratifiedKFold, KFold
@@ -13,9 +17,6 @@ np.random.seed(42)
 tf.random.set_seed(42)
 
 
-# -------------------------------------------------------------
-# POMOCNICZE
-# -------------------------------------------------------------
 def _load_dataset(dataset: str):
     """
     Load the normalized training and test data for the given dataset.
@@ -63,9 +64,6 @@ def _rules_count(n_features: int, n_memb: int) -> int:
     return int(n_memb ** n_features)
 
 
-# -------------------------------------------------------------
-# MAIN TRAINING
-# -------------------------------------------------------------
 def train_anfis_model(n_memb=2, epochs=20, batch_size=32, dataset="all"):
     """
     Train a single ANFIS model for the given dataset.
@@ -97,7 +95,6 @@ def train_anfis_model(n_memb=2, epochs=20, batch_size=32, dataset="all"):
     n_features = X_train.shape[1]
     n_rules = _rules_count(n_features, n_memb)
 
-    # align to batch_size (to avoid TF warnings)
     n_train = (len(X_train) // batch_size) * batch_size
     n_test = (len(X_test) // batch_size) * batch_size
     X_train, y_train = X_train[:n_train], y_train[:n_train]
@@ -106,11 +103,9 @@ def train_anfis_model(n_memb=2, epochs=20, batch_size=32, dataset="all"):
     print(f"Features: {n_features}, MF: {n_memb}, Rules: {n_rules}")
     print(f"Train: {len(X_train)}, Test: {len(X_test)}")
 
-    # For regression (concrete) set regression=True
     is_regression = (dataset == "concrete")
     anfis_model = ANFISModel(n_input=n_features, n_memb=n_memb, batch_size=batch_size, regression=is_regression)
 
-    # --------------------- metric configuration ---------------------
     if dataset == "concrete":
         anfis_model.model.compile(
             optimizer=tf.keras.optimizers.Nadam(learning_rate=0.001),
@@ -130,7 +125,6 @@ def train_anfis_model(n_memb=2, epochs=20, batch_size=32, dataset="all"):
         monitor_mode = "max"
         metric_name = "accuracy"
 
-    # ---------------------- callbacki ----------------------
     checkpoint_path = f"models/anfis_{dataset}_best_{n_memb}memb.weights.h5"
     callbacks = [
         tf.keras.callbacks.ModelCheckpoint(
@@ -144,7 +138,6 @@ def train_anfis_model(n_memb=2, epochs=20, batch_size=32, dataset="all"):
         )
     ]
 
-    # ---------------------- BEFORE TRAINING - save the initial MFs ----------------------
     anfis_model.update_weights()
     centers_before, sigmas_before = anfis_model.get_membership_functions()
     np.save(f"results/mf_centers_before_{dataset}_{n_memb}memb.npy", centers_before)
@@ -159,19 +152,16 @@ def train_anfis_model(n_memb=2, epochs=20, batch_size=32, dataset="all"):
         callbacks=callbacks, verbose=1
     )
 
-    # ---------------------- AFTER TRAINING - save the final MFs ----------------------
     anfis_model.update_weights()
     centers_after, sigmas_after = anfis_model.get_membership_functions()
     np.save(f"results/mf_centers_after_{dataset}_{n_memb}memb.npy", centers_after)
     np.save(f"results/mf_sigmas_after_{dataset}_{n_memb}memb.npy", sigmas_after)
     print(f"✓ Saved MF AFTER training: results/mf_*_after_{dataset}_{n_memb}memb.npy")
 
-    # ---------------------- ewaluacja ----------------------
     anfis_model.model.load_weights(checkpoint_path)
     train_loss, train_metric = anfis_model.model.evaluate(X_train, y_train, verbose=0)
     test_loss, test_metric = anfis_model.model.evaluate(X_test, y_test, verbose=0)
 
-    # ---------------------- wyniki ----------------------
     results = {
         "dataset": dataset,
         "n_memb": n_memb,
@@ -196,11 +186,9 @@ def train_anfis_model(n_memb=2, epochs=20, batch_size=32, dataset="all"):
         json.dump(results, f, indent=4)
     print(f"✓ Zapisano {out_json}")
 
-    # ---------------------- wykresy ----------------------
     plot_training_history(history, n_memb, dataset)
     plot_fit_on_train(anfis_model, X_train, y_train, n_memb, dataset)
 
-    # ---------------------- rules ----------------------
     try:
         extract_and_save_rules(anfis_model, n_memb, dataset, X_train)
     except Exception as e:
@@ -209,9 +197,6 @@ def train_anfis_model(n_memb=2, epochs=20, batch_size=32, dataset="all"):
     return anfis_model, history, results
 
 
-# -------------------------------------------------------------
-# WIZUALIZACJE
-# -------------------------------------------------------------
 def plot_training_history(history, n_memb, dataset):
     """
     Generate a visualization of the ANFIS training history - without a table.
@@ -224,7 +209,6 @@ def plot_training_history(history, n_memb, dataset):
         n_memb: number of membership functions
         dataset: dataset name
     """
-    # Determine the task type and metric keys
     if "accuracy" in history.history:
         mkey, vkey, label = "accuracy", "val_accuracy", "Accuracy"
         is_classification = True
@@ -232,20 +216,16 @@ def plot_training_history(history, n_memb, dataset):
         mkey, vkey, label = "mae", "val_mae", "MAE"
         is_classification = False
     else:
-        # If there is neither accuracy nor mae, use loss as the metric
         mkey = None
         is_classification = False
 
-    # Create the plots - 1 row, 2 columns
     fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(14, 6))
     fig.suptitle(f"Historia treningu: {dataset.upper()} ({n_memb} funkcji przynależności)", 
                  fontsize=14, fontweight='bold', y=0.98)
 
-    # --- LEFT PLOT: METRIC (Accuracy / MAE) ---
     if mkey:
         epochs = np.arange(1, len(history.history[mkey]) + 1)
         
-        # Train i Validation
         ax0.plot(epochs, history.history[mkey], label="Train", lw=2.5, marker='o', markersize=4, color='steelblue')
         ax0.plot(epochs, history.history[vkey], label="Validation", lw=2.5, marker='s', markersize=4, color='coral')
         ax0.set_title(f"{label} Curve ({dataset}, {n_memb} MF)", fontsize=13, fontweight='bold')
@@ -254,7 +234,6 @@ def plot_training_history(history, n_memb, dataset):
         ax0.legend(fontsize=10, loc='best')
         ax0.grid(True, alpha=0.3)
         
-        # Mark the best epoch
         best_epoch_idx = np.argmax(history.history[vkey]) if is_classification else np.argmin(history.history[vkey])
         best_value = history.history[vkey][best_epoch_idx]
         best_epoch_num = best_epoch_idx + 1
@@ -264,7 +243,6 @@ def plot_training_history(history, n_memb, dataset):
         ax0.legend(fontsize=10, loc='best')
 
     else:
-        # If there is no metric (e.g. only loss), an empty plot or a message
         ax0.text(0.5, 0.5, 'Brak metryki (accuracy/mae)', ha='center', va='center', 
                  transform=ax0.transAxes, fontsize=12, color='gray')
         ax0.set_title(f"{dataset} - {n_memb}MF", fontsize=13, fontweight='bold')
@@ -272,7 +250,6 @@ def plot_training_history(history, n_memb, dataset):
         ax0.set_ylabel("Metric")
         ax0.grid(True, alpha=0.3)
 
-    # --- RIGHT PLOT: LOSS ---
     epochs = np.arange(1, len(history.history["loss"]) + 1)
     ax1.plot(epochs, history.history["loss"], label="Train", lw=2.5, marker='o', markersize=4, color='darkgreen')
     ax1.plot(epochs, history.history["val_loss"], label="Validation", lw=2.5, marker='s', markersize=4, color='darkred')
@@ -282,7 +259,6 @@ def plot_training_history(history, n_memb, dataset):
     ax1.legend(fontsize=10, loc='best')
     ax1.grid(True, alpha=0.3)
 
-    # Mark the best epoch for loss
     best_loss_epoch_idx = np.argmin(history.history["val_loss"])
     best_loss_value = history.history["val_loss"][best_loss_epoch_idx]
     best_loss_epoch_num = best_loss_epoch_idx + 1
@@ -314,7 +290,6 @@ def plot_fit_on_train(model, X_train, y_train, n_memb, dataset):
     print(f"\n[DEBUG] plot_fit_on_train START - dataset={dataset}, n_memb={n_memb}")
     print(f"[DEBUG] y_train shape: {y_train.shape}, min: {y_train.min():.2f}, max: {y_train.max():.2f}")
 
-    # Predykcje
     preds_raw = model(X_train)
     if hasattr(preds_raw, 'numpy'):
         preds = preds_raw.numpy().reshape(-1)
@@ -323,10 +298,9 @@ def plot_fit_on_train(model, X_train, y_train, n_memb, dataset):
 
     print(f"[DEBUG] preds min: {preds.min():.4f}, max: {preds.max():.4f}, mean: {preds.mean():.4f}")
 
-    # --- KLASYFIKACJA ---
-    if dataset in ["all", "red", "white"]:  # Wine Quality → klasyfikacja
+    if dataset in ["all", "red", "white"]:
         print("[INFO] Classification: generating the confusion matrix")
-        if len(np.unique(y_train)) <= 2:  # binarna
+        if len(np.unique(y_train)) <= 2:
             preds_class = (preds > 0.5).astype(int)
         else:
             preds_class = np.round(preds).astype(int)
@@ -356,20 +330,17 @@ def plot_fit_on_train(model, X_train, y_train, n_memb, dataset):
 
         print(f"✓ Saved confusion matrix and report")
 
-    # --- REGRESJA ---
     else:
         print("[INFO] Regression: generating diagnostic plots")
         
         residuals = y_train - preds
         
-        # R²
         r2 = r2_score(y_train, preds)
         print(f"[INFO] R² = {r2:.4f}")
 
         fig, axes = plt.subplots(2, 2, figsize=(12, 10))
         fig.suptitle(f"{dataset} - {n_memb}MF | Diagnostyka modelu", fontsize=16)
 
-        # 1. Scatter: actual vs predicted
         ax = axes[0, 0]
         ax.scatter(y_train, preds, s=20, alpha=0.6, color='blue')
         min_val = min(y_train.min(), preds.min())
@@ -381,7 +352,6 @@ def plot_fit_on_train(model, X_train, y_train, n_memb, dataset):
         ax.legend()
         ax.grid(True, alpha=0.3)
 
-        # 2. Histogram reszt
         ax = axes[0, 1]
         ax.hist(residuals, bins=50, color='green', alpha=0.7, edgecolor='black')
         ax.axvline(0, color='red', linestyle='--', linewidth=2, label='Średnia = 0')
@@ -391,7 +361,6 @@ def plot_fit_on_train(model, X_train, y_train, n_memb, dataset):
         ax.legend()
         ax.grid(True, alpha=0.3)
 
-        # 3. Residuals vs predictions (heteroscedasticity check)
         ax = axes[1, 0]
         ax.scatter(preds, residuals, s=20, alpha=0.6, color='purple')
         ax.axhline(0, color='red', linestyle='--', linewidth=2)
@@ -400,7 +369,6 @@ def plot_fit_on_train(model, X_train, y_train, n_memb, dataset):
         ax.set_title("Reszty vs Predykcja")
         ax.grid(True, alpha=0.3)
 
-        # 4. QQ plot
         from scipy import stats
         ax = axes[1, 1]
         stats.probplot(residuals, dist="norm", plot=ax)
@@ -414,9 +382,6 @@ def plot_fit_on_train(model, X_train, y_train, n_memb, dataset):
         print(f"✓ Saved diagnostic plots: results/anfis_{dataset}_{n_memb}memb_diag_train.png")
 
 
-# -------------------------------------------------------------
-# RULE EXTRACTION
-# -------------------------------------------------------------
 def _rule_index_to_tuple(idx: int, n_features: int, n_memb: int):
     """
     Convert a flat rule index into a vector of membership function indices.
@@ -511,9 +476,6 @@ def extract_and_save_rules(model, n_memb: int, dataset: str, X_train):
     print(f"✓ Zapisano {out_json}")
 
 
-# -------------------------------------------------------------
-# CROSS-WALIDACJA
-# -------------------------------------------------------------
 def cross_validate_anfis(n_memb=2, batch_size=32, dataset="all", n_splits=5, epochs=10):
     """
     Run k-fold cross-validation of the ANFIS model.
@@ -583,9 +545,6 @@ def cross_validate_anfis(n_memb=2, batch_size=32, dataset="all", n_splits=5, epo
     return summary
 
 
-# -------------------------------------------------------------
-# MAIN
-# -------------------------------------------------------------
 def _parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--datasets", nargs="+", default=["all"], choices=["concrete", "all", "red", "white"])

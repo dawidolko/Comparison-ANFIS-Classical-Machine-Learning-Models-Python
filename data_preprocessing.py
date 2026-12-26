@@ -1,3 +1,5 @@
+# Loads the wine and concrete data, splits and scales it and saves the arrays for the training.
+
 import pandas as pd
 import numpy as np
 import os

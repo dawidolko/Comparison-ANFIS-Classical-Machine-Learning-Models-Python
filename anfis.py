@@ -37,16 +37,14 @@ class ANFISModel:
         self.batch_size = int(batch_size)
         self.regression = bool(regression)
 
-        # --- Model layers ---
         x_in = tf.keras.layers.Input(shape=(self.n,), name="inputLayer")
 
-        mu = FuzzyLayer(self.n, self.m, name="fuzzy_layer")(x_in)          # (B, m, n)
-        w = RuleLayer(self.n, self.m, name="ruleLayer")(mu)                # (B, R)
-        w_norm = NormLayer(name="normLayer")(w)                            # (B, R)
-        per_rule = DefuzzLayer(self.n, self.m, name="defuzzy_layer")(w_norm, x_in)  # (B, R)
-        y_lin = SummationLayer(name="sumLayer")(per_rule)                  # (B, 1)
+        mu = FuzzyLayer(self.n, self.m, name="fuzzy_layer")(x_in)
+        w = RuleLayer(self.n, self.m, name="ruleLayer")(mu)
+        w_norm = NormLayer(name="normLayer")(w)
+        per_rule = DefuzzLayer(self.n, self.m, name="defuzzy_layer")(w_norm, x_in)
+        y_lin = SummationLayer(name="sumLayer")(per_rule)
 
-        # --- Output ---
         if regression:
             out = tf.keras.layers.Activation("linear", name="output")(y_lin)
             model_name = "ANFIS_Concrete"
@@ -56,8 +54,6 @@ class ANFISModel:
 
         self.model = tf.keras.Model(inputs=[x_in], outputs=[out], name=model_name)
         self.update_weights()
-
-    # --- High-level interface ---
 
     def __call__(self, X):
         """
@@ -110,8 +106,6 @@ class ANFISModel:
         """
         return self.cs, self.sigmas
 
-    # --- Rule export ---
-
     def to_rules_json(self):
         """
         Generate a rule list in a format compatible with extract_and_save_rules().
@@ -161,10 +155,6 @@ class ANFISModel:
         return list(reversed(combo))
 
 
-# =========================================================================== #
-#                                 WARSTWY                                     #
-# =========================================================================== #
-
 class FuzzyLayer(tf.keras.layers.Layer):
     """
     Fuzzification layer with Gaussian membership functions.
@@ -195,11 +185,11 @@ class FuzzyLayer(tf.keras.layers.Layer):
         super().build(input_shape)
 
     def call(self, x):
-        x = tf.expand_dims(x, axis=1)                       # (B, 1, n)
-        sigma_eff = tf.maximum(self.sigma, self.eps)        # (m, n)
+        x = tf.expand_dims(x, axis=1)
+        sigma_eff = tf.maximum(self.sigma, self.eps)
         z = (x - self.c[None, :, :]) / (sigma_eff[None, :, :] + self.eps)
-        mu = tf.exp(-0.5 * tf.square(z))                    # (B, m, n)
-        return tf.clip_by_value(mu, 1e-8, 1.0)              # clamp 0-1 (stability)
+        mu = tf.exp(-0.5 * tf.square(z))
+        return tf.clip_by_value(mu, 1e-8, 1.0)
 
 
 class RuleLayer(tf.keras.layers.Layer):
@@ -264,8 +254,8 @@ class DefuzzLayer(tf.keras.layers.Layer):
         )
 
     def call(self, w_norm, x):
-        y = tf.matmul(x, self.CP_weight) + self.CP_bias  # (B, R)
-        return w_norm * y                                # (B, R)
+        y = tf.matmul(x, self.CP_weight) + self.CP_bias
+        return w_norm * y
 
 
 class SummationLayer(tf.keras.layers.Layer):

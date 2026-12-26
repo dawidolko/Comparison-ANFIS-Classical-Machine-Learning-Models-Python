@@ -1,3 +1,6 @@
+# Draws the Gaussian membership functions of a trained ANFIS model. The range of an axis is that of the data
+# with a margin of 15 percent on both sides.
+
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -26,7 +29,6 @@ def visualize_membership_functions(n_memb=2, dataset='all'):
         print(f"✗ Model {model_path} does not exist!")
         return
 
-    # Load data (for the ranges)
     if dataset == "concrete":
         X_train = np.load("data/concrete-strength/X_train.npy")
         feature_names = [
@@ -54,17 +56,14 @@ def visualize_membership_functions(n_memb=2, dataset='all'):
     n_features = X_train.shape[1]
     important_features = [f for f in important_features if f < n_features]
 
-    # Initialize and read the MF parameters
     anfis_model = ANFISModel(n_input=n_features, n_memb=n_memb, batch_size=32)
     anfis_model.model.load_weights(model_path)
     anfis_model.update_weights()
     centers, sigmas = anfis_model.get_membership_functions()
 
-    # Data range computed dynamically (+/-15% margin)
     mins, maxs = X_train.min(axis=0), X_train.max(axis=0)
     margins = (maxs - mins) * 0.15
 
-    # Number of subplots fitted automatically
     n_cols = 3
     n_rows = int(np.ceil(len(important_features) / n_cols))
     fig, axes = plt.subplots(n_rows, n_cols, figsize=(16, 5 * n_rows))
@@ -92,7 +91,6 @@ def visualize_membership_functions(n_memb=2, dataset='all'):
         ax.grid(True, alpha=0.3)
         ax.set_ylim([-0.05, 1.05])
 
-    # Layout and saving
     for j in range(len(important_features), len(axes)):
         axes[j].axis('off')
 
@@ -106,9 +104,6 @@ def visualize_membership_functions(n_memb=2, dataset='all'):
     print(f"✓ Saved plot: {out_path}")
 
 
-# ===========================================================
-# MAIN BLOCK
-# ===========================================================
 if __name__ == "__main__":
     os.makedirs("results", exist_ok=True)
     parser = argparse.ArgumentParser()

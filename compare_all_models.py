@@ -21,9 +21,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 
-# ---------------------------------------------------------------------
-# HELPER FUNCTIONS
-# ---------------------------------------------------------------------
 def load_wine_results():
     """
     Load the results of all models for Wine Quality (dataset 'all').
@@ -193,7 +190,6 @@ def plot_overfitting_analysis(results, is_regression, output_path):
     ax.set_title("Analiza Overfittingu (mniejsza różnica = lepiej)", fontsize=15, fontweight="bold", pad=15)
     ax.grid(axis="x", alpha=0.3, linestyle="--")
 
-    # Set the X axis limits to cover all values
     min_val = min([x for x in overfit_gap if not np.isnan(x)] + [0])
     max_val = max([x for x in overfit_gap if not np.isnan(x)] + [0])
     ax.set_xlim(left=min_val - 0.5, right=max_val + 0.5)
@@ -210,15 +206,11 @@ def plot_overfitting_analysis(results, is_regression, output_path):
     print(f"✓ Zapisano: {output_path}")
 
 
-# ---------------------------------------------------------------------
-# MAIN BLOCK - generates everything automatically
-# ---------------------------------------------------------------------
 if __name__ == "__main__":
     print("======================================")
     print("STEP 5: Model Comparison")
     print("======================================")
 
-    # --- Wine Quality (all) ---
     print("\n🍷 Loading results for Wine Quality (dataset 'all')...")
     wine_results = load_wine_results()
     if wine_results:
@@ -230,7 +222,6 @@ if __name__ == "__main__":
     else:
         print("Skipping Wine: no results.")
 
-    # --- Concrete Strength ---
     print("\n🏗️ Loading results for Concrete Strength...")
     concrete_results = load_concrete_results()
     if concrete_results:

@@ -17,15 +17,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# ---------------------------------------------------------------
-# Global settings
-# ---------------------------------------------------------------
 sns.set(style="whitegrid", font_scale=1.0)
 os.makedirs("results", exist_ok=True)
 
-# ---------------------------------------------------------------
-# Helper functions
-# ---------------------------------------------------------------
 def safe_read_csv(paths, **kwargs):
     """
     Try to read a CSV file from a list of possible paths.
@@ -67,9 +61,6 @@ def save_plot(fig, filename):
     print(f"✓ Zapisano: {out_path}")
 
 
-# ---------------------------------------------------------------
-# DATA EXPLORATION - WINE QUALITY
-# ---------------------------------------------------------------
 print("=" * 60)
 print("DATA EXPLORATION - WINE QUALITY")
 print("=" * 60)
@@ -88,14 +79,12 @@ if red_wine is not None and white_wine is not None:
     white_wine["type"] = 1
     wine_data = pd.concat([red_wine, white_wine], axis=0, ignore_index=True)
 
-    # Convert quality to a binary variable
     wine_data["quality_binary"] = (wine_data["quality"] > 5).astype(int)
 
     print(f"Samples: {len(wine_data)}")
     print(f"Features: {wine_data.shape[1] - 2}")
     print(f"Class distribution: {wine_data['quality_binary'].value_counts().to_dict()}")
 
-    # --- (1) Target variable distribution (wine quality) ---
     """
     Generate figure 1: wine quality class distribution.
 
@@ -115,21 +104,18 @@ if red_wine is not None and white_wine is not None:
     """
     fig, axes = plt.subplots(1, 2, figsize=(14, 5))
     
-    # Left: histogram of the original quality scores
     axes[0].hist(wine_data["quality"], bins=10, edgecolor="black", color="steelblue", alpha=0.8)
     axes[0].set_title("Rozkład ocen jakości wina\n(Histogram: 10 przedziałów, po jednym na ocenę)", fontsize=12, fontweight='bold')
     axes[0].set_xlabel("Ocena jakości (0–10)", fontsize=11, fontweight='bold')
     axes[0].set_ylabel("Liczba próbek", fontsize=11, fontweight='bold')
     axes[0].grid(True, alpha=0.3, axis='y')
     
-    # Add count labels on the bars
     counts, bins, patches = axes[0].hist(wine_data["quality"], bins=10, edgecolor="black", color="steelblue", alpha=0.8)
     for i, (count, patch) in enumerate(zip(counts, patches)):
         if count > 0:
             axes[0].text(patch.get_x() + patch.get_width()/2, patch.get_height() + 50, 
                         int(count), ha='center', va='bottom', fontsize=9, fontweight='bold')
 
-    # Right: bar chart of the binary classes
     class_counts = wine_data["quality_binary"].value_counts().sort_index()
     bars = axes[1].bar(
         [0, 1],
@@ -146,7 +132,6 @@ if red_wine is not None and white_wine is not None:
     axes[1].set_title("Rozkład klasyfikacji binarnej\n(Wykres słupkowy: 2 klasy)", fontsize=12, fontweight='bold')
     axes[1].grid(True, alpha=0.3, axis='y')
     
-    # Add count labels on the bars
     for i, bar in enumerate(bars):
         height = bar.get_height()
         axes[1].text(bar.get_x() + bar.get_width()/2, height + 50,
@@ -156,14 +141,12 @@ if red_wine is not None and white_wine is not None:
     plt.suptitle("Zbiór danych Wine Quality – Analiza zmiennej docelowej", fontsize=14, fontweight='bold', y=0.98)
     save_plot(fig, "wine_class_distribution.png")
 
-    # --- (2) Correlation matrix ---
     fig, ax = plt.subplots(figsize=(12, 10))
     corr = wine_data.drop(columns=["quality", "quality_binary"], errors="ignore").corr()
     sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm", center=0, ax=ax)
     ax.set_title("Wine Quality – Macierz korelacji cech")
     save_plot(fig, "wine_correlation.png")
 
-    # --- (3) Feature distributions ---
     features = [
         "fixed acidity", "volatile acidity", "citric acid", "residual sugar",
         "chlorides", "free sulfur dioxide", "total sulfur dioxide", "density",
@@ -180,7 +163,6 @@ if red_wine is not None and white_wine is not None:
     fig.suptitle("Wine Quality – Rozkłady cech", fontsize=16)
     save_plot(fig, "wine_feature_distributions.png")
 
-    # --- (4) Pairplot (key features) ---
     key_features = ["alcohol", "volatile acidity", "sulphates", "citric acid", "quality_binary"]
     pairplot_data = wine_data[key_features].sample(min(1000, len(wine_data)), random_state=42)
     sns.pairplot(
@@ -198,9 +180,6 @@ if red_wine is not None and white_wine is not None:
 else:
     print("Failed to load Wine Quality data.")
 
-# ---------------------------------------------------------------
-# DATA EXPLORATION - CONCRETE STRENGTH
-# ---------------------------------------------------------------
 print("\n" + "=" * 60)
 print("DATA EXPLORATION - CONCRETE STRENGTH")
 print("=" * 60)
@@ -213,20 +192,16 @@ if concrete is not None:
     print(f"Features: {concrete.shape[1] - 1}")
     print(f"Mean strength: {concrete[target_name].mean():.2f} MPa")
 
-    # --- (1) Target variable distribution (concrete strength) ---
-    # Binary classification is used: high strength > median
     median_strength = concrete[target_name].median()
     concrete["strength_binary"] = (concrete[target_name] > median_strength).astype(int)
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
 
-    # Histogram of the original strength values
     axes[0].hist(concrete[target_name], bins=30, edgecolor="black", color="coral")
     axes[0].set_title("Rozkład wytrzymałości betonu na ścieiskanie")
     axes[0].set_xlabel("Wytrzymałość na ścieiskanie (MPa)")
     axes[0].set_ylabel("Liczba próbek")
 
-    # Bar chart of the binary distribution
     counts = concrete["strength_binary"].value_counts().sort_index()
     axes[1].bar(
         [0, 1],
@@ -241,17 +216,15 @@ if concrete is not None:
         ax.grid(True, alpha=0.3)
     save_plot(fig, "concrete_target_distribution.png")
 
-    # --- (2) Correlation matrix ---
     fig, ax = plt.subplots(figsize=(10, 8))
     corr = concrete.corr()
     sns.heatmap(corr, annot=True, fmt=".2f", cmap="YlOrRd", center=0, ax=ax)
     ax.set_title("Concrete Strength – Macierz korelacji cech")
     save_plot(fig, "concrete_correlation.png")
 
-    # --- (3) Feature distributions ---
-    features = concrete.columns[:-1].tolist()  # all features except the target variable
+    features = concrete.columns[:-1].tolist()
     n_features = len(features)
-    n_rows = (n_features + 3) // 4  # 4 kolumny
+    n_rows = (n_features + 3) // 4
     fig, axes = plt.subplots(n_rows, 4, figsize=(18, 4 * n_rows))
     axes = axes.flatten()
     for i, feature in enumerate(features):
@@ -263,11 +236,8 @@ if concrete is not None:
     fig.suptitle("Concrete Strength – Rozkłady cech", fontsize=16)
     save_plot(fig, "concrete_feature_distributions.png")
 
-    # --- (4) Pairplot (key features) - with full control over labels and colors ---
-    # Key features selected: the first three components + the target variable
     key_features = [features[0], features[1], features[2], target_name]
 
-    # Shorten feature names for readability
     short_names = {
         "cement (component 1)(kg in a m^3 mixture)": "Cement",
         "blast furnace slag (component 2)(kg in a m^3 mixture)": "Blast Slag",

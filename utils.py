@@ -15,9 +15,6 @@ from typing import Tuple, Optional, Dict, Any
 from anfis import ANFISModel
 
 
-# =====================================================
-# 1.  LOADING THE ANFIS MODEL
-# =====================================================
 def load_anfis_model(weights_path: str) -> Optional[ANFISModel]:
     """
     Load a trained ANFIS model from a weights file.
@@ -40,7 +37,6 @@ def load_anfis_model(weights_path: str) -> Optional[ANFISModel]:
         n_memb = None
 
         with h5py.File(weights_path, "r") as f:
-            # try to find the fuzzy_layer parameter
             for key in f.keys():
                 if "fuzzy_layer" in key:
                     grp = f[key]
@@ -51,14 +47,13 @@ def load_anfis_model(weights_path: str) -> Optional[ANFISModel]:
                         n_memb, n_input = grp["sigma:0"].shape
                         break
 
-            # fallback - often in custom layers
             if n_input is None:
                 for name in f.keys():
                     if "layer_with_weights" in name.lower():
                         try:
                             weights_shapes = [v.shape for v in f[name].values()]
                             for s in weights_shapes:
-                                if len(s) == 2 and s[0] < 20:  # typowe MF
+                                if len(s) == 2 and s[0] < 20:
                                     n_memb, n_input = s
                                     break
                         except Exception:
@@ -82,9 +77,6 @@ def load_anfis_model(weights_path: str) -> Optional[ANFISModel]:
         return None
 
 
-# =====================================================
-# 2.  LOADING RESULTS
-# =====================================================
 def load_results() -> Dict[str, Any]:
     """
     Load the results of all trained models from the results/ directory.
@@ -104,7 +96,6 @@ def load_results() -> Dict[str, Any]:
         print("⚠️ Missing results/ directory")
         return results
 
-    # manual assignments (for GUI compatibility)
     manual_map = {
         "ANFIS (2 funkcje)": "anfis_all_2memb_results.json",
         "ANFIS (3 funkcje)": "anfis_all_3memb_results.json",
@@ -124,7 +115,6 @@ def load_results() -> Dict[str, Any]:
             except Exception as e:
                 print(f"⚠️ Error loading {filename}: {e}")
 
-    # autodiscover all anfis_*.json results
     for fn in os.listdir(base_dir):
         if fn.startswith("anfis_") and fn.endswith(".json"):
             full = os.path.join(base_dir, fn)

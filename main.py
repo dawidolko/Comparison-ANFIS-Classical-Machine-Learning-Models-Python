@@ -30,7 +30,6 @@ def run_script(script_name, description, step_num, total_steps):
     print(f"  📊 STEP {step_num}/{total_steps}: {description}")
     print(f"{'='*80}\n")
     
-    # Show progress before the step starts
     print_progress_bar(step_num - 1, total_steps, f"Starting: {description}")
     
     start_time = time.time()
@@ -41,7 +40,6 @@ def run_script(script_name, description, step_num, total_steps):
         print(f"\n❌ [ERROR] Script {script_name} exited with an error!")
         return False
 
-    # Show progress after the step finishes
     print_progress_bar(step_num, total_steps, f"✅ Finished in {elapsed:.1f}s")
     print(f"\n[INFO] {description} - FINISHED (time: {elapsed:.1f}s)\n")
     return True
@@ -74,22 +72,18 @@ def main():
     print_progress_bar(0, total_steps, "Przygotowanie...")
     print()
 
-    # Run all steps sequentially
     for idx, (script, description) in enumerate(steps, 1):
         success = run_script(script, description, idx, total_steps)
         if not success and script in ["data_preprocessing.py", "train_anfis.py"]:
-            # Critical error: abort execution
             print(f"\n❌ [ERROR] CRITICAL in {script}. Pipeline aborted.")
             sys.exit(1)
     
     total_elapsed = time.time() - start_time
 
-    # Print the run summary
     print("\n" + "=" * 80)
     print("  ✅ PROJECT FINISHED SUCCESSFULLY!")
     print("=" * 80)
     
-    # Format the total run time
     minutes, seconds = divmod(int(total_elapsed), 60)
     time_str = f"{minutes} min {seconds} s" if minutes > 0 else f"{seconds} s"
     

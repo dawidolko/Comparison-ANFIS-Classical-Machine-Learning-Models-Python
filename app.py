@@ -1,18 +1,15 @@
+# Streamlit app that shows the results of the ANFIS and the classical models. The number of rules is
+# n_memb to the power of the number of features: 11 features for wine, 8 for concrete.
+
 import streamlit as st
 import json
 import os
 from PIL import Image
 import pandas as pd
 
-# -------------------------------------------------------------
-# Application configuration
-# -------------------------------------------------------------
 st.set_page_config(page_title="ANFIS Comparison", page_icon="🤖", layout="wide")
 
 
-# -------------------------------------------------------------
-# Helper functions
-# -------------------------------------------------------------
 def load_json_safe(path: str):
     """
     Safely load a JSON file.
@@ -49,9 +46,6 @@ def display_image_if_exists(path: str, caption: str = None):
     return False
 
 
-# -------------------------------------------------------------
-# Home page
-# -------------------------------------------------------------
 def show_home():
     """
     Show the home page of the Streamlit app.
@@ -111,9 +105,6 @@ def show_home():
     """)
 
 
-# -------------------------------------------------------------
-# ANFIS results section
-# -------------------------------------------------------------
 def show_anfis_results():
     st.title("📊 ANFIS — Wyniki Treningu")
 
@@ -131,7 +122,6 @@ def show_anfis_results():
     with col3:
         n_memb = st.selectbox("Liczba funkcji przynależności:", [2, 3], key="n_memb")
     with col4:
-        # Wine: 11 features, Concrete: 8 features -> number of rules = n_memb^features
         n_features = 11 if dataset != "concrete" else 8
         n_rules = n_memb ** n_features
         st.metric("Liczba reguł", f"{n_rules:,}".replace(",", " "))
@@ -179,7 +169,6 @@ def show_anfis_results():
     st.subheader(fit_title)
     display_image_if_exists(fit_img)
 
-    # Show the text report for classification
     if is_classification and report_file and os.path.exists(report_file):
         with st.expander("📝 Szczegółowy raport klasyfikacyjny (trening)"):
             with open(report_file, "r") as f:
@@ -189,7 +178,6 @@ def show_anfis_results():
     st.subheader("🔧 Funkcje przynależności (Gaussian MF)")
     display_image_if_exists(mf_img)
 
-    # Wyniki cross-walidacji
     cv_data = load_json_safe(cv_file)
     if cv_data:
         st.markdown("---")
@@ -210,9 +198,6 @@ def show_anfis_results():
             st.dataframe(fold_df, use_container_width=True)
 
 
-# -------------------------------------------------------------
-# ANFIS rules section
-# -------------------------------------------------------------
 def show_rules():
     st.title("📜 Reguły ANFIS i Historia Uczenia")
 
@@ -282,9 +267,6 @@ def show_rules():
         st.dataframe(df, use_container_width=True)
 
 
-# -------------------------------------------------------------
-# Model comparison section
-# -------------------------------------------------------------
 def show_comparison():
     st.title("📊 Porównanie Modeli")
     st.markdown("### ANFIS vs Neural Network vs SVM vs Random Forest")
@@ -299,9 +281,6 @@ def show_comparison():
         display_image_if_exists("results/overfitting_analysis_concrete.png", "Analiza overfittingu — Concrete Strength")
 
 
-# -------------------------------------------------------------
-# Data analysis
-# -------------------------------------------------------------
 def show_data_analysis():
     st.title("📈 Analiza Danych")
 
@@ -327,7 +306,6 @@ def show_data_analysis():
             "results/concrete_pairplot.png"                  
         ]
 
-    # --- plot display ---
     missing = []
     for img_path in imgs:
         if os.path.exists(img_path):
@@ -335,16 +313,13 @@ def show_data_analysis():
             display_image_if_exists(img_path)
         else:
             missing.append(img_path)
-            print(f"[WARN] Missing plot file: {img_path}")  # log do konsoli
+            print(f"[WARN] Missing plot file: {img_path}")
 
     if missing:
         st.warning(f"Brakuje {len(missing)} wykresów: {', '.join(os.path.basename(m) for m in missing)}")
 
 
 
-# -------------------------------------------------------------
-# Main navigation
-# -------------------------------------------------------------
 def main():
     st.sidebar.title("📂 Nawigacja")
     st.sidebar.markdown("### Wybierz sekcję:")

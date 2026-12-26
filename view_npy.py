@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 
-# python view_npy.py results/mf_sigmas_before_all_2memb.npy
-
 """
 Simple script for browsing .npy files
 Usage: python view_npy.py <path_to_file.npy>
@@ -26,14 +24,12 @@ def show_npy(filepath):
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        # A specific file was given
         filepath = sys.argv[1]
         if os.path.exists(filepath):
             show_npy(filepath)
         else:
             print(f"❌ File does not exist: {filepath}")
     else:
-        # Show the list of available files
         print("\n📂 Available .npy files in results/:")
         print("-" * 40)
         npy_files = sorted([f for f in os.listdir('results') if f.endswith('.npy')])
