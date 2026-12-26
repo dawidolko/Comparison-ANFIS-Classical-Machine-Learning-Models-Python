@@ -2,6 +2,10 @@
   <a href="https://github.com/dawidolko/Comparison-ANFIS-Classical-Machine-Learning-Models-Python"><img src="docs/readme/banner.webp" alt="ANFIS vs Classical ML banner: Gaussian membership functions learned for six wine features" width="100%"></a>
 </p>
 
+<p align="center">
+  <img src="docs/assets/logo.svg" width="96" alt="ANFIS vs Classical Machine Learning logo">
+</p>
+
 # ANFIS vs Classical Machine Learning
 
 > 🚀 **ANFIS vs Classical Machine Learning** - Comprehensive comparison of Adaptive Neuro-Fuzzy Inference System with traditional ML algorithms on real-world datasets
