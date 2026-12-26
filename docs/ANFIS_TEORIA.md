@@ -774,7 +774,6 @@ Loss = -[1×log(0.703) + 0×log(0.297)] = -log(0.703) = 0.352
 
 ## 🔗 Dodatkowe materiały
 
-- **Kod źródłowy ANFIS:** [`anfis.py`](anfis.py)
-- **Skrypt treningu:** [`train_anfis.py`](train_anfis.py)
-- **Dokumentacja widoków GUI:** [`WIDOKI_APLIKACJI.md`](WIDOKI_APLIKACJI.md)
-- **README projektu:** [`README.md`](README.md)
+- **Kod źródłowy ANFIS:** [`anfis.py`](../anfis.py)
+- **Skrypt treningu:** [`train_anfis.py`](../train_anfis.py)
+- **README projektu:** [`README.md`](../README.md)

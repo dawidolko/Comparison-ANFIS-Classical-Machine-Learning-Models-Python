@@ -23,7 +23,7 @@ JEŚLI x₁ jest A₁ ORAZ x₂ jest A₂ ORAZ ... xₙ jest Aₙ
 TO y = w₀ + w₁·x₁ + w₂·x₂ + ... + wₙ·xₙ
 ```
 
-**Gdzie w kodzie:** [anfis.py](anfis.py#L1-L10) - komentarz na początku pliku oraz `DefuzzLayer` (linie 232-264)
+**Gdzie w kodzie:** [anfis.py](../anfis.py#L1-L10) - komentarz na początku pliku oraz `DefuzzLayer` (linie 222-254)
 
 ```python
 # W DefuzzLayer.call():
@@ -58,7 +58,7 @@ Gdzie:
 - **c** = centrum (mean) - punkt maksymalnej przynależności
 - **σ** = szerokość (sigma) - jak szybko spada przynależność
 
-**Gdzie w kodzie:** [anfis.py](anfis.py#L158-L200) - klasa `FuzzyLayer`
+**Gdzie w kodzie:** [anfis.py](../anfis.py#L152-L190) - klasa `FuzzyLayer`
 
 ```python
 def call(self, x):
@@ -83,17 +83,17 @@ def call(self, x):
 2. **Podział danych** na zbiór treningowy (80%) i testowy (20%) - żeby uczciwie ocenić model
 3. **Transformację etykiet** (np. binaryzacja jakości wina: >5 = dobre, ≤5 = słabe)
 
-**Gdzie w kodzie:** [data_preprocessing.py](data_preprocessing.py) - cały plik
+**Gdzie w kodzie:** [data_preprocessing.py](../data_preprocessing.py) - cały plik
 
 **Co robi preprocessing w projekcie:**
 
 | Krok                   | Opis                              | Kod         |
 | ---------------------- | --------------------------------- | ----------- |
-| 1. Wczytanie CSV       | `pd.read_csv()`                   | linia 31-32 |
-| 2. Binaryzacja jakości | `quality > 5 → 1, else 0`         | linia 44    |
-| 3. Podział train/test  | `train_test_split(test_size=0.2)` | linia 57-59 |
-| 4. StandardScaler      | `μ=0, σ=1` dla każdej cechy       | linia 61-63 |
-| 5. Zapis do .npy       | `np.save()`                       | linia 65-72 |
+| 1. Wczytanie CSV       | `pd.read_csv()`                   | linia 33-34 |
+| 2. Binaryzacja jakości | `quality > 5 → 1, else 0`         | linia 46    |
+| 3. Podział train/test  | `train_test_split(test_size=0.2)` | linia 59-61 |
+| 4. StandardScaler      | `μ=0, σ=1` dla każdej cechy       | linia 63-65 |
+| 5. Zapis do .npy       | `np.save()`                       | linia 67-74 |
 
 ```python
 # Binaryzacja jakości wina
@@ -132,7 +132,7 @@ Wejście → [1.Fuzzy] → [2.Rule] → [3.Norm] → [4.Defuzz] → [5.Sum] → 
 | 4       | DefuzzLayer    | Konsekwent TSK: fᵢ = x·Wᵢ + bᵢ | anfis.py:234-264 |
 | 5       | SummationLayer | Suma: y = Σw̄ᵢ·fᵢ               | anfis.py:267-273 |
 
-**Gdzie w kodzie:** [anfis.py](anfis.py) - cały plik definiuje architekturę
+**Gdzie w kodzie:** [anfis.py](../anfis.py) - cały plik definiuje architekturę
 
 ---
 
@@ -148,7 +148,7 @@ Wejście → [1.Fuzzy] → [2.Rule] → [3.Norm] → [4.Defuzz] → [5.Sum] → 
 
 **Dlaczego używamy seed=42?** Ustawienie ziarna generatora losowego (seed) zapewnia **powtarzalność** - za każdym razem gdy uruchomimy trening, dostaniemy te same "losowe" wartości początkowe. Dzięki temu eksperymenty są odtwarzalne i możemy porównywać wyniki.
 
-**Gdzie w kodzie:** [anfis.py](anfis.py#L178-L190)
+**Gdzie w kodzie:** [anfis.py](../anfis.py#L168-L180)
 
 ```python
 # FuzzyLayer - parametry funkcji przynależności
@@ -193,7 +193,7 @@ self.sigma = self.add_weight(
 - Zmniejsza wariancję oszacowania błędu - wynik nie zależy od losowego podziału
 - Wykrywa overfitting - jeśli model dobrze działa na treningu ale słabo na CV, to się przeuczył
 
-**Gdzie w kodzie:** [train_anfis.py](train_anfis.py#L507-L572) - funkcja `cross_validate_anfis()`
+**Gdzie w kodzie:** [train_anfis.py](../train_anfis.py#L472-L534) - funkcja `cross_validate_anfis()`
 
 ```python
 def cross_validate_anfis(n_memb=2, batch_size=32, dataset="all", n_splits=5, epochs=10):
@@ -224,7 +224,7 @@ $$\text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN} = \frac{\text{poprawne pre
 - FP = False Positive - model powiedział "dobre" ale wino było słabe (fałszywy alarm)
 - FN = False Negative - model powiedział "słabe" ale wino było dobre (przeoczenie)
 
-**Gdzie w kodzie:** [train_anfis.py](train_anfis.py#L117-L121)
+**Gdzie w kodzie:** [train_anfis.py](../train_anfis.py#L112-L116)
 
 ```python
 anfis_model.model.compile(
@@ -259,7 +259,7 @@ anfis_model.model.compile(
 - Działa dobrze dla niezbalansowanych danych (np. 90% jednej klasy)
 - Mierzy jakość rankingu, nie tylko binarnych decyzji
 
-**Gdzie w kodzie:** [train_comparison_models.py](train_comparison_models.py#L175)
+**Gdzie w kodzie:** [train_comparison_models.py](../train_comparison_models.py#L165)
 
 ```python
 from sklearn.metrics import roc_auc_score
@@ -294,7 +294,7 @@ $$\text{MAE} = \frac{1}{n}\sum_{i=1}^{n}|y_i - \hat{y}_i|$$
 
 **Przykład:** Jeśli przewidujemy wytrzymałość betonu i MAE = 4.5 MPa, to średnio mylimy się o 4.5 megapaskala.
 
-**Gdzie w kodzie:** [train_anfis.py](train_anfis.py#L109-L115)
+**Gdzie w kodzie:** [train_anfis.py](../train_anfis.py#L106-L110)
 
 ```python
 if dataset == "concrete":
@@ -325,7 +325,7 @@ if dataset == "concrete":
 
 **W tym projekcie:** Używamy **standardowego uczenia (end-to-end backpropagation)** przez TensorFlow/Keras, które trenuje wszystkie parametry jednocześnie metodą gradientową.
 
-**Gdzie w kodzie:** [anfis.py](anfis.py#L22-L55) - model jest zwykłą siecią Keras
+**Gdzie w kodzie:** [anfis.py](../anfis.py#L22-L53) - model jest zwykłą siecią Keras
 
 ```python
 # Standardowe uczenie - wszystko przez backpropagation
@@ -376,7 +376,7 @@ self.model = tf.keras.Model(inputs=[x_in], outputs=[out], name=model_name)
 | Klasyfikacja (wine) | Binary Cross-Entropy | Karze pewność w błędnych predykcjach | $-\frac{1}{n}\sum[y\log(\hat{y}) + (1-y)\log(1-\hat{y})]$ |
 | Regresja (concrete) | MSE                  | Karze kwadrat odchylenia od celu     | $\frac{1}{n}\sum(y - \hat{y})^2$                          |
 
-**Gdzie w kodzie:** [train_anfis.py](train_anfis.py#L109-L121)
+**Gdzie w kodzie:** [train_anfis.py](../train_anfis.py#L106-L116)
 
 ```python
 # Klasyfikacja (wine)
@@ -407,7 +407,7 @@ $$w_{t+1} = w_t - \eta \cdot \nabla L(w_t)$$
 | **Adam** (w NN)     | Adaptive learning rate + momentum           | Najpopularniejszy, działa dobrze            |
 | **SGD**             | Podstawowy gradient descent                 | Wymaga tuningu, ale może dać lepsze minimum |
 
-**Gdzie w kodzie:** [train_anfis.py](train_anfis.py#L110)
+**Gdzie w kodzie:** [train_anfis.py](../train_anfis.py#L106)
 
 ```python
 optimizer=tf.keras.optimizers.Nadam(learning_rate=0.001)
@@ -433,7 +433,7 @@ optimizer=tf.keras.optimizers.Nadam(learning_rate=0.001)
 2. **Efektywność GPU** - karty graficzne są zoptymalizowane pod operacje macierzowe na wielu danych naraz (32 próbki × 11 cech = macierz 32×11)
 3. **Pamięć** - nie trzeba trzymać całego zbioru (6497 próbek) w pamięci GPU, wystarczy 32
 
-**Gdzie w kodzie:** [train_anfis.py](train_anfis.py#L141-L145)
+**Gdzie w kodzie:** [train_anfis.py](../train_anfis.py#L135-L139)
 
 ```python
 history = anfis_model.model.fit(
@@ -450,7 +450,7 @@ history = anfis_model.model.fit(
 
 ### ✅ 2.1 Zmiana liczby funkcji przynależności
 
-**Lokalizacja:** [train_anfis.py](train_anfis.py#L579-L585) lub wywołanie z CLI
+**Lokalizacja:** [train_anfis.py](../train_anfis.py#L541-L547) lub wywołanie z CLI
 
 ```bash
 # Z linii komend:
@@ -470,7 +470,7 @@ train_anfis_model(n_memb=4, epochs=20, dataset="all")
 
 ### ✅ 2.2 Zmiana liczby iteracji (epok)
 
-**Lokalizacja:** [train_anfis.py](train_anfis.py#L583)
+**Lokalizacja:** [train_anfis.py](../train_anfis.py#L545)
 
 ```bash
 python train_anfis.py --epochs 50  # zamiast 20
@@ -486,7 +486,7 @@ train_anfis_model(n_memb=2, epochs=50, dataset="all")
 
 ### ✅ 2.3 Uczenie na wybranych atrybutach
 
-**Jak zmodyfikować:** Zmień listę `feature_columns` w [data_preprocessing.py](data_preprocessing.py#L40-42)
+**Jak zmodyfikować:** Zmień listę `feature_columns` w [data_preprocessing.py](../data_preprocessing.py#L42-L44)
 
 ```python
 # Oryginalne - wszystkie 11 cech:
@@ -507,7 +507,7 @@ feature_columns = ['alcohol', 'volatile acidity', 'sulphates', 'citric acid', 'd
 
 ### ✅ 2.4 Wypisanie reguł ANFIS
 
-**Lokalizacja:** [train_anfis.py](train_anfis.py#L429-L500) - funkcja `extract_and_save_rules()`
+**Lokalizacja:** [train_anfis.py](../train_anfis.py#L394-L465) - funkcja `extract_and_save_rules()`
 
 **Wyniki:** `results/anfis_*_rules.json`
 
@@ -533,7 +533,7 @@ feature_columns = ['alcohol', 'volatile acidity', 'sulphates', 'citric acid', 'd
 
 ### ✅ 2.5Wyświetlenie funkcji przynależności PRZED i PO uczeniu
 
-**Lokalizacja:** [train_anfis.py](train_anfis.py#L140-L160) - automatycznie zapisuje MF przed i po treningu
+**Lokalizacja:** [train_anfis.py](../train_anfis.py#L134-L153) - automatycznie zapisuje MF przed i po treningu
 
 **Co się dzieje automatycznie:**
 Podczas treningu ANFIS automatycznie zapisywane są parametry funkcji przynależności:
@@ -606,7 +606,7 @@ plt.show()
 
 ### ✅ 2.6 Zmiana optymalizatora / learning rate
 
-**Lokalizacja:** [train_anfis.py](train_anfis.py#L109-L121)
+**Lokalizacja:** [train_anfis.py](../train_anfis.py#L106-L116)
 
 ```python
 # Oryginał:
@@ -650,7 +650,7 @@ optimizer=tf.keras.optimizers.RMSprop(learning_rate=0.001)
 | Oscylacje                     | ⚠️ Learning rate za duży                    |
 | Szybki spadek → plateau       | ✅ Normalne (szybkie uczenie → fine-tuning) |
 
-**Gdzie w kodzie:** [train_anfis.py](train_anfis.py#L200-L282) - `plot_training_history()`
+**Gdzie w kodzie:** [train_anfis.py](../train_anfis.py#L189-L259) - `plot_training_history()`
 
 ---
 
